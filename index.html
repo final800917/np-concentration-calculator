@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>納磅粉調製濃度計算器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+      background: linear-gradient(150deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px 16px 40px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.4);
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    /* Header */
+    .header { text-align: center; margin-bottom: 24px; }
+    .header h1 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #1a1a2e;
+      line-height: 1.3;
+      margin-bottom: 8px;
+    }
+    .header .sub {
+      font-size: 0.78rem;
+      color: #999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .header .pill {
+      background: #f0f4ff;
+      border-radius: 20px;
+      padding: 3px 10px;
+      color: #4a6fa5;
+      font-weight: 600;
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: #f0f0f0;
+      margin: 20px 0;
+    }
+
+    /* Section label */
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #bbb;
+      margin-bottom: 10px;
+    }
+
+    /* Unit toggle */
+    .unit-toggle {
+      display: flex;
+      background: #f2f4f8;
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 20px;
+      gap: 4px;
+    }
+    .unit-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #999;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .unit-btn.active {
+      background: #1a1a2e;
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .unit-btn .conv-note {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 400;
+      opacity: 0.7;
+      margin-top: 1px;
+    }
+
+    /* Volume input */
+    .input-wrap {
+      position: relative;
+      margin-bottom: 20px;
+    }
+    .input-wrap input {
+      width: 100%;
+      padding: 16px 72px 16px 18px;
+      border: 2px solid #e8eaf0;
+      border-radius: 14px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .input-wrap input:focus { border-color: #4a6fa5; }
+    .input-wrap input::placeholder { color: #ccc; font-weight: 400; font-size: 1rem; }
+    .input-unit {
+      position: absolute;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1rem;
+      font-weight: 700;
+      color: #4a6fa5;
+    }
+
+    /* Calc button */
+    .calc-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #1a1a2e, #4a6fa5);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.03em;
+    }
+    .calc-btn:hover  { opacity: 0.92; }
+    .calc-btn:active { transform: scale(0.98); }
+
+    /* Error */
+    .error-msg {
+      color: #e74c3c;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+
+    /* Results */
+    .result-section {
+      margin-top: 24px;
+      display: none;
+    }
+    .result-section.show { display: block; }
+
+    /* Converted volume note */
+    .convert-note {
+      text-align: center;
+      font-size: 0.82rem;
+      color: #888;
+      margin-bottom: 16px;
+      padding: 8px 14px;
+      background: #f8f9fc;
+      border-radius: 10px;
+    }
+    .convert-note strong { color: #4a6fa5; }
+
+    /* Concentration cards grid */
+    .conc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .conc-card {
+      border-radius: 16px;
+      padding: 16px 12px;
+      text-align: center;
+      border: 2px solid transparent;
+      position: relative;
+    }
+
+    .conc-card.c4 {
+      background: linear-gradient(145deg, #e8f5e9, #f1f8e9);
+      border-color: #a5d6a7;
+    }
+    .conc-card.c5 {
+      background: linear-gradient(145deg, #e3f2fd, #e8eaf6);
+      border-color: #90caf9;
+    }
+    .conc-card.c6 {
+      background: linear-gradient(145deg, #fce4ec, #fdf3e7);
+      border-color: #f48fb1;
+    }
+
+    .conc-pct {
+      font-size: 1.6rem;
+      font-weight: 900;
+      margin-bottom: 10px;
+      line-height: 1;
+    }
+    .c4 .conc-pct { color: #2e7d32; }
+    .c5 .conc-pct { color: #1565c0; }
+    .c6 .conc-pct { color: #ad1457; }
+
+    .conc-divider {
+      height: 1px;
+      margin: 8px 0;
+      opacity: 0.3;
+    }
+    .c4 .conc-divider { background: #2e7d32; }
+    .c5 .conc-divider { background: #1565c0; }
+    .c6 .conc-divider { background: #ad1457; }
+
+    .conc-row {
+      margin-bottom: 6px;
+    }
+    .conc-row-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.6;
+      margin-bottom: 2px;
+    }
+    .conc-row-val {
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .c4 .conc-row-val { color: #1b5e20; }
+    .c5 .conc-row-val { color: #0d47a1; }
+    .c6 .conc-row-val { color: #880e4f; }
+
+    /* 納磅粉 highlight */
+    .naphthal-highlight {
+      border-radius: 10px;
+      padding: 8px 6px 6px;
+      margin-top: 8px;
+    }
+    .c4 .naphthal-highlight { background: rgba(46,125,50,0.12); }
+    .c5 .naphthal-highlight { background: rgba(21,101,192,0.12); }
+    .c6 .naphthal-highlight { background: rgba(173,20,87,0.12); }
+
+    .naphthal-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      opacity: 0.55;
+      margin-bottom: 2px;
+    }
+    .naphthal-val {
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    /* Summary table */
+    .summary-box {
+      background: #f8f9fc;
+      border-radius: 14px;
+      padding: 16px 18px;
+      border: 1.5px solid #e8eaf0;
+    }
+    .summary-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #bbb;
+      margin-bottom: 12px;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px dashed #e8eaf0;
+      font-size: 0.88rem;
+    }
+    .summary-row:last-child { border-bottom: none; }
+    .summary-key { color: #666; }
+    .summary-val { font-weight: 700; color: #1a1a2e; }
+
+    /* Reset button */
+    .reset-btn {
+      width: 100%;
+      padding: 10px;
+      background: none;
+      border: 1.5px solid #e0e0e0;
+      border-radius: 12px;
+      font-size: 0.82rem;
+      color: #bbb;
+      cursor: pointer;
+      margin-top: 14px;
+      transition: all 0.2s;
+    }
+    .reset-btn:hover { border-color: #aaa; color: #777; }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+      font-size: 0.75rem;
+      color: #bbb;
+      line-height: 1.8;
+    }
+    .footer strong { color: #999; font-weight: 700; }
+
+    @media (max-width: 360px) {
+      .conc-pct { font-size: 1.3rem; }
+      .conc-row-val { font-size: 0.78rem; }
+      .naphthal-val { font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>⚗️ 納磅粉調製濃度計算器</h1>
+    <div class="sub">
+      <span class="pill">汽油密度 0.75 g/mL</span>
+      <span class="pill">% = 納磅粉 ÷ (納磅粉 + 汽油) × 100</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Unit toggle -->
+  <div class="section-label">容器容量單位</div>
+  <div class="unit-toggle">
+    <button class="unit-btn active" id="btn-gallon" onclick="setUnit('gallon')">
+      加侖 (gal)
+      <span class="conv-note">1 加侖 = 3.785 公升</span>
+    </button>
+    <button class="unit-btn" id="btn-liter" onclick="setUnit('liter')">
+      公升 (L)
+      <span class="conv-note">直接輸入公升數</span>
+    </button>
+  </div>
+
+  <!-- Volume input -->
+  <div class="section-label">容器容量</div>
+  <div class="input-wrap">
+    <input type="number" id="volume-input" placeholder="請輸入容量數值" min="0" step="any" />
+    <span class="input-unit" id="input-unit-label">加侖</span>
+  </div>
+
+  <!-- Calc button -->
+  <button class="calc-btn" onclick="calculate()">計算調製用量</button>
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- Results -->
+  <div class="result-section" id="result-section">
+    <div class="divider" style="margin-top:0;"></div>
+
+    <!-- Converted volume note (only shows if gallons) -->
+    <div class="convert-note" id="convert-note" style="display:none"></div>
+
+    <div class="section-label" style="margin-bottom:12px;">三種濃度調製用量對照</div>
+
+    <!-- 3 concentration cards -->
+    <div class="conc-grid" id="conc-grid"></div>
+
+    <!-- Summary: gasoline info -->
+    <div class="summary-box" id="summary-box"></div>
+
+    <button class="reset-btn" onclick="resetAll()">清除重置</button>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <strong>Powered by : Ming Han Wu</strong><br>
+    版本 V1.0
+  </div>
+
+</div>
+
+<script>
+  const GASOLINE_DENSITY = 0.75;   // g/mL
+  const GAL_TO_L = 3.785;          // 1 加侖 = 3.785 公升
+  const CONCENTRATIONS = [4, 5, 6];
+
+  let currentUnit = 'gallon';
+
+  function setUnit(u) {
+    currentUnit = u;
+    document.getElementById('btn-gallon').classList.toggle('active', u === 'gallon');
+    document.getElementById('btn-liter').classList.toggle('active', u === 'liter');
+    document.getElementById('input-unit-label').textContent = u === 'gallon' ? '加侖' : '公升';
+    clearResult();
+  }
+
+  function fmtMass(g) {
+    if (g >= 1000) return (g / 1000).toFixed(3) + ' kg';
+    return g.toFixed(2) + ' g';
+  }
+
+  function fmtLiter(l) {
+    return l.toFixed(3) + ' L';
+  }
+
+  function calculate() {
+    const raw = parseFloat(document.getElementById('volume-input').value);
+    const errEl = document.getElementById('error-msg');
+    errEl.textContent = '';
+
+    if (isNaN(raw) || raw <= 0) {
+      errEl.textContent = '請輸入有效的容量數值（大於 0）';
+      clearResult();
+      return;
+    }
+
+    const liters = currentUnit === 'gallon' ? raw * GAL_TO_L : raw;
+
+    // 汽油體積 = 容器容量（以汽油填滿為基準）
+    const gasolineL = liters;
+    // 汽油質量 (g): 0.75 g/mL × 1000 mL/L = 750 g/L
+    const gasolineG = gasolineL * GASOLINE_DENSITY * 1000;
+
+    // 計算三種濃度
+    const results = CONCENTRATIONS.map(c => {
+      // c% = naphthal / (naphthal + gasoline) × 100
+      // naphthal = gasoline × c / (100 - c)
+      const naphthalG = gasolineG * c / (100 - c);
+      const totalG    = gasolineG + naphthalG;
+      const checkPct  = naphthalG / totalG * 100;
+      return { c, naphthalG, totalG, checkPct };
+    });
+
+    renderResults(raw, liters, gasolineL, gasolineG, results);
+  }
+
+  function renderResults(rawInput, liters, gasolineL, gasolineG, results) {
+    const section = document.getElementById('result-section');
+    section.classList.add('show');
+
+    // Convert note
+    const noteEl = document.getElementById('convert-note');
+    if (currentUnit === 'gallon') {
+      noteEl.style.display = 'block';
+      noteEl.innerHTML = `${rawInput} 加侖 → 換算為 <strong>${liters.toFixed(3)} 公升</strong>`;
+    } else {
+      noteEl.style.display = 'none';
+    }
+
+    // Cards
+    const cardColors = ['c4', 'c5', 'c6'];
+    const grid = document.getElementById('conc-grid');
+    grid.innerHTML = results.map((r, i) => `
+      <div class="conc-card ${cardColors[i]}">
+        <div class="conc-pct">${r.c}%</div>
+        <div class="conc-divider"></div>
+        <div class="conc-row">
+          <div class="conc-row-label">汽油</div>
+          <div class="conc-row-val">${fmtLiter(gasolineL)}</div>
+        </div>
+        <div class="conc-row">
+          <div class="conc-row-label">汽油重</div>
+          <div class="conc-row-val">${fmtMass(gasolineG)}</div>
+        </div>
+        <div class="naphthal-highlight">
+          <div class="naphthal-label">納磅粉用量</div>
+          <div class="naphthal-val conc-row-val">${fmtMass(r.naphthalG)}</div>
+        </div>
+        <div class="conc-row" style="margin-top:6px;">
+          <div class="conc-row-label">混合後總重</div>
+          <div class="conc-row-val">${fmtMass(r.totalG)}</div>
+        </div>
+      </div>
+    `).join('');
+
+    // Summary box
+    const summary = document.getElementById('summary-box');
+    summary.innerHTML = `
+      <div class="summary-title">汽油基礎數據</div>
+      <div class="summary-row">
+        <span class="summary-key">容器容量</span>
+        <span class="summary-val">${rawInput} ${currentUnit === 'gallon' ? '加侖' : '公升'}${currentUnit === 'gallon' ? '　（' + liters.toFixed(3) + ' L）' : ''}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">汽油體積</span>
+        <span class="summary-val">${fmtLiter(gasolineL)}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">汽油重量</span>
+        <span class="summary-val">${fmtMass(gasolineG)}</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-key">換算係數</span>
+        <span class="summary-val">1 加侖 = ${GAL_TO_L} L　｜　密度 ${GASOLINE_DENSITY} g/mL</span>
+      </div>
+    `;
+  }
+
+  function clearResult() {
+    document.getElementById('result-section').classList.remove('show');
+  }
+
+  function resetAll() {
+    document.getElementById('volume-input').value = '';
+    document.getElementById('error-msg').textContent = '';
+    clearResult();
+  }
+
+  document.getElementById('volume-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') calculate();
+  });
+</script>
+</body>
+</html>
